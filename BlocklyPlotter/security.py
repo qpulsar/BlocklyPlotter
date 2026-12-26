@@ -14,9 +14,12 @@ class CSPMiddleware:
         request.csp_nonce = nonce = secrets.token_urlsafe(16)
         response = self.get_response(request)
         response['Content-Security-Policy'] = (
-            f"default-src 'none'; script-src 'self' 'nonce-{nonce}'; "
-            "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-            "font-src 'self' data:; media-src 'self'; connect-src 'self'; "
+            f"default-src 'none'; "
+            f"script-src 'self' 'nonce-{nonce}' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; "
+            "img-src 'self' data: blob:; "
+            "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
+            "media-src 'self'; connect-src 'self'; "
             "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
         )
         response['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'

@@ -7,7 +7,7 @@
     <div class="row mb-4">
         <div class="col-md-8">
             <h2>
-                <span id="projectName" class="project-name" data-project-id="{{ project.id }}" ondblclick="makeEditable(this)">
+                <span id="projectName" class="project-name" data-project-id="{{ project.id }}">
                     {{ project.name }}
                 </span>
             </h2>
@@ -17,7 +17,7 @@
             </p>
         </div>
         <div class="col-md-4 text-end">
-            <a href="{% url 'index' %}?project_id={{ project.id }}" class="btn btn-primary" onclick="storeProjectName('{{ project.name|escapejs }}')">
+            <a href="{% url 'index' %}?project_id={{ project.id }}" class="btn btn-primary" id="editProjectLink" data-project-name="{{ project.name }}">
                 <i class="fas fa-edit"></i> Düzenle
             </a>
             <button type="button" class="btn btn-success share-project" data-project-id="{{ project.id }}">
@@ -192,11 +192,19 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
     function storeProjectName(projectName) {
         // Proje adını localStorage'a kaydet
         localStorage.setItem('currentProjectName', projectName);
     }
+
+    document.getElementById('editProjectLink')?.addEventListener('click', function() {
+        storeProjectName(this.dataset.projectName || '');
+    });
+
+    document.getElementById('projectName')?.addEventListener('dblclick', function() {
+        makeEditable(this);
+    });
 
     function makeEditable(element) {
         const projectId = element.getAttribute('data-project-id');

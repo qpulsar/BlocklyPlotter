@@ -11,7 +11,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
     <link rel="stylesheet" href="{% static 'css/landing.css' %}">
-    <script>
+    <script nonce="{{ request.csp_nonce }}">
         document.documentElement.classList.add('js');
         // Betik yüklenemezse içerik gizli kalmasın
         setTimeout(() => {
@@ -142,6 +142,11 @@
     <div class="rail"></div>
     <div class="carriage"><span class="head"></span><span class="pen"></span><span class="readout"></span></div>
 </div>
-<script type="module" src="{% static 'js/landing/landing.js' %}" onerror="document.documentElement.classList.remove('js')"></script>
+<script id="landingScript" type="module" src="{% static 'js/landing/landing.js' %}"></script>
+<script nonce="{{ request.csp_nonce }}">
+    document.getElementById('landingScript')?.addEventListener('error', () => {
+        document.documentElement.classList.remove('js');
+    });
+</script>
 </body>
 </html>
