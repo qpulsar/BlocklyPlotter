@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>BlocklyPlotter: Soyut olanı çiz</title>
+    <meta name="description" content="Matematik, fizik ve kimyayı bloklarla kur, ekranda izle, plotter ile kâğıda çizdir.">
+    <link rel="icon" type="image/x-icon" href="{% static 'images/favicon.ico' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+    <script>
+        document.documentElement.classList.add('js');
+        // Betik yüklenemezse içerik gizli kalmasın
+        setTimeout(() => {
+            const c = document.documentElement.classList;
+            if (!c.contains('ready')) c.remove('js');
+        }, 5000);
+    </script>
+</head>
+<body>
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header class="top">
+    <a class="brand" href="{% url 'landing' %}">BlocklyPlotter</a>
+    <nav aria-label="Ana menü">
+        {% if user.is_authenticated %}
+        <a href="{% url 'my_projects' %}">Projelerim</a>
+        {% else %}
+        <a href="{% url 'login' %}">Giriş</a>
+        <a href="{% url 'signup' %}">Kayıt ol</a>
+        {% endif %}
+        <a class="strong" href="{% url 'index' %}">Editörü aç</a>
+    </nav>
+</header>
+
+<main id="icerik">
+    <section class="sheet hero">
+        <div class="copy">
+            <h1 data-write>Soyut olanı çiz.</h1>
+            <p class="lead" data-ink>Matematiği, fiziği ve kimyayı bloklarla kur. Kalem önce ekranda, sonra plotter ile gerçek kâğıtta çizsin.</p>
+            <div class="buttons" data-ink="box">
+                <a class="button" href="{% url 'index' %}">Çizmeye başla</a>
+                <a class="link" href="#program">Neler yapabildiğine bak</a>
+            </div>
+        </div>
+        <figure>
+            <div class="plot" data-plot="rosette" aria-label="Tek formülün yedi farklı değerle çizilmiş iç içe eğrileri"></div>
+            <figcaption data-ink>x = 60·cos(t) + d·cos(5t/3), d = 12’den 60’a</figcaption>
+        </figure>
+    </section>
+
+    <section class="sheet pin program" id="program">
+        <div class="frame">
+            <div class="copy">
+                <h2 data-write>Yedi blok, bir sarmal.</h2>
+                <p data-ink>Kenarı her turda biraz uzat, 91 derece dön. Döngü, değişken, koşul, liste ve işlevler gerçek bir programlama dilindeki gibi çalışır.</p>
+            </div>
+            <div class="plot" data-plot="blocks" aria-label="Kare sarmal programının blokları: kenar değişkenini 5 yap, kalemi indir, 45 kez tekrarla: kenar birim ilerle, sola 91 derece dön, kenar değişkenini 3 artır"></div>
+            <div class="plot" data-plot="spiral" aria-label="Programın çizdiği kare sarmal"></div>
+        </div>
+    </section>
+
+    <section class="sheet pin maths">
+        <div class="frame">
+            <div class="copy">
+                <h2 data-write>Formülü yaz, eğrisini gör.</h2>
+                <p data-ink>Eksenleri kur, <code>3*sin(deg(x))</code> yaz, gerisini kalem halletsin. Parametrik eğriler de aynı kolaylıkta.</p>
+            </div>
+            <div class="plot" data-plot="functions" aria-label="Koordinat ekseninde y = 3 sin x ve y = x²/4 − 3 grafikleri"></div>
+        </div>
+    </section>
+
+    <section class="sheet pin physics">
+        <div class="frame">
+            <div class="copy">
+                <h2 data-write>Neden 45 derece?</h2>
+                <p data-ink>Aynı hızla dört farklı açıdan at. En uzağa giden yörüngeyi okumadan önce kendi çiziminde gör.</p>
+                <p data-ink>Vektörler, eksenler ve birimler hazır. Ölçeği değiştirmedikçe 1 birim, kâğıtta 1 milimetre.</p>
+            </div>
+            <div class="plot" data-plot="projectile" aria-label="30, 45, 60 ve 75 derecelik atışların yörüngeleri; 45 derece kırmızı ve en uzun"></div>
+        </div>
+    </section>
+
+    <section class="sheet pin chemistry">
+        <div class="frame">
+            <div class="plot" data-plot="chemistry" aria-label="Oksijen atomunun katman modeli ve su molekülü"></div>
+            <div class="copy">
+                <h2 data-write>Atomdan moleküle.</h2>
+                <p data-ink>Atom numarasını ver, elektronlar katmanlara dizilsin. Tek, ikili ve üçlü bağlarla molekülünü kur.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="sheet pin data">
+        <div class="frame">
+            <div class="copy">
+                <h2 data-write>Liste, grafiğe dönüşür.</h2>
+                <p data-ink>Ölçümlerini bir listeye koy, döngüyle gez, sütunlarını çiz. En büyüğünü başka renkle göstermek tek bir koşul.</p>
+            </div>
+            <div class="plot" data-plot="columns" aria-label="65, 80, 45, 95 ve 70 değerlerinin sütun grafiği; en büyük değer 95 kırmızı"></div>
+        </div>
+    </section>
+
+    <section class="sheet help">
+        <h2 data-write>Takılırsan yol gösterir.</h2>
+        <dl>
+            <div data-ink="box"><dt>Hatanın yerini gösterir</dt><dd>Sorunlu blok işaretlenir, ne olduğu Türkçe açıklanır.</dd></div>
+            <div data-ink="box"><dt>Değişkenleri canlı izletir</dt><dd>Program çalışırken her değerin nasıl değiştiği görünür.</dd></div>
+            <div data-ink="box"><dt>Yavaşlatılabilir</dt><dd>Kalemi yavaş izle ya da sonucu anında gör. Sonsuz döngüyü tek tuşla durdur.</dd></div>
+            <div data-ink="box"><dt>Örnekle başlatır</dt><dd>Kar tanesinden eğik atışa yedi hazır program, değiştirip denemen için.</dd></div>
+            <div data-ink="box"><dt>Kaydeder ve paylaşır</dt><dd>Hesabınla projelerini sakla, istediğini bağlantıyla paylaş.</dd></div>
+        </dl>
+    </section>
+
+    <section class="sheet pin machine">
+        <div class="frame">
+            <div class="copy">
+                <h2 data-write>Ekrandan kâğıda.</h2>
+                <p data-ink>Bu kar tanesi G-code satırlarından çiziliyor. GRBL uyumlu bir plotter da aynı satırları okur, bu yüzden ekranda gördüğün kâğıda çıkanla aynıdır.</p>
+                <ul>
+                    <li data-ink><strong>USB</strong> ile doğrudan plotter’a</li>
+                    <li data-ink><strong>G-code</strong> dosyası olarak</li>
+                    <li data-ink><strong>SVG</strong> olarak başka programlara</li>
+                    <li data-ink><strong>Yazıcıdan</strong> gerçek ölçüsünde</li>
+                </ul>
+            </div>
+            <div class="bed"><div class="plot" data-plot="gcode" aria-label="A4 kâğıda çizilen Koch kar tanesi"></div></div>
+            <ol class="gcode" data-gcode aria-hidden="true"></ol>
+        </div>
+    </section>
+
+    <section class="sheet end">
+        <h2 data-write>İlk çizgi senden.</h2>
+        <p data-ink>Kurulum yok, hesap açmadan deneyebilirsin.</p>
+        <div data-ink="box"><a class="button" href="{% url 'index' %}">Editörü aç</a></div>
+    </section>
+</main>
+
+<div class="gantry" aria-hidden="true">
+    <div class="rail"></div>
+    <div class="carriage"><span class="head"></span><span class="pen"></span><span class="readout"></span></div>
+</div>
+<script type="module" src="{% static 'js/landing/landing.js' %}" onerror="document.documentElement.classList.remove('js')"></script>
+</body>
+</html>

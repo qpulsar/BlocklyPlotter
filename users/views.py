@@ -61,5 +61,5 @@ def profile(request):
 
 @login_required
 def my_projects(request):
-    projects = BlocklyProject.objects.filter(user=request.user)
+    projects = BlocklyProject.objects.filter(user=request.user).defer('block_data').order_by('-updated_at')
     return render(request, 'users/my_projects.html', {'projects': projects})

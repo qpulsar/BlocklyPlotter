@@ -6,3 +6,8 @@ asgiref==3.14.0
 sqlparse==0.6.1
 django-simple-captcha==0.8.0
 django-ranged-response==0.2.0
+
+# Test bağımlılıkları
+pytest>=8.0.0
+pytest-django>=4.8.0
+pytest-cov>=4.1.0
