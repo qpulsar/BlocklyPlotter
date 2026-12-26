@@ -1,39 +1,42 @@
 #!/bin/bash
-# Sunucuda kodu gunceller (git pull), bagimlilik/statik dosyalari yeniler ve Django servisini yeniden baslatir.
-# Kullanim: bash deploy/update.sh [branch]   (varsayilan: mevcut branch)
+# Site kullanicisiyla (root DEGIL) calistirilir:
+# git pull yapar, deploy.sh ile bagimlilik/statik dosyalari gunceller ve servisi yeniden baslatmayi dener.
+# Kullanim: bash deploy/update.sh [branch]
 set -euo pipefail
+
+if [ "$(id -u)" -eq 0 ]; then
+    echo "Hata: Bu script root olarak degil, site kullanicisiyla calistirilmalidir." >&2
+    exit 1
+fi
 
 app="$(cd "$(dirname "$0")/.." && pwd)"
 branch="${1:-}"
 service="blocklyplotter.service"
 
-run_as_owner() {
-    local owner
-    owner="$(stat -c '%U' "$app" 2>/dev/null || stat -f '%Su' "$app")"
-    if [ "$(id -u)" -eq 0 ] && [ "$owner" != "root" ]; then
-        su -s /bin/bash "$owner" -c "$1"
-    else
-        bash -c "$1"
-    fi
-}
+cd "$app"
 
 echo "==> Git guncelleniyor..."
 if [ -n "$branch" ]; then
-    run_as_owner "cd '$app' && git fetch origin '$branch' && git checkout '$branch' && git pull --ff-only origin '$branch'"
+    git fetch origin "$branch"
+    git checkout "$branch"
+    git pull --ff-only origin "$branch"
 else
-    run_as_owner "cd '$app' && git pull --ff-only"
+    git pull --ff-only
 fi
 
 echo "==> Bagimliliklar ve statik dosyalar guncelleniyor..."
-run_as_owner "cd '$app' && bash deploy/deploy.sh"
+bash deploy/deploy.sh
 
 echo "==> $service yeniden baslatiliyor..."
-if [ "$(id -u)" -eq 0 ]; then
-    systemctl restart "$service"
-    systemctl status "$service" --no-pager -l | head -n 15
+if systemctl --user is-enabled "$service" &>/dev/null; then
+    systemctl --user restart "$service"
+    systemctl --user --no-pager --lines=5 status "$service"
+elif command -v sudo &>/dev/null && sudo -n systemctl restart "$service" 2>/dev/null; then
+    sudo -n systemctl --no-pager --lines=5 status "$service" || true
 else
-    sudo systemctl restart "$service"
-    sudo systemctl status "$service" --no-pager -l | head -n 15
+    echo "Uyari: Root yetkisi olmadigi icin sistem servisi ($service) otomatik yeniden baslatilamadi."
+    echo "Kod ve statik dosyalar guncellendi. Servisi yeniden baslatmak icin root yetkili bir kullaniciyla su komutu calistirin:"
+    echo "  sudo systemctl restart $service"
 fi
 
 echo "==> Guncelleme tamamlandi."
