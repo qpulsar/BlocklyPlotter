@@ -5,7 +5,7 @@ app="$(cd "$(dirname "$0")/.." && pwd)"; site="$(dirname "$app")"; web="$site/pu
 umask 022
 cd "$app"
 [ -d "$site/venv" ] || python3 -m venv "$site/venv"
-"$site/venv/bin/pip" install -q --only-binary=:all: --no-binary=django-ranged-response -r requirements.txt
+"$site/venv/bin/pip" install -q --no-cache-dir --only-binary=:all: --no-binary=django-ranged-response -r requirements.txt
 [ -d static/vendor/blockly ] || bash deploy/fetch-vendor.sh
 key=$(mktemp); trap 'rm -f "$key"' EXIT
 python3 -c 'import secrets; print(secrets.token_urlsafe(64))' > "$key"
