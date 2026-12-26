@@ -1,42 +1,31 @@
 #!/bin/bash
-# Site kullanicisiyla (root DEGIL) calistirilir:
-# git pull yapar, deploy.sh ile bagimlilik/statik dosyalari gunceller ve servisi yeniden baslatmayi dener.
-# Kullanim: bash deploy/update.sh [branch]
+# Site kullanicisiyla (root DEGIL) calistirilir: bash deploy/update.sh
 set -euo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Hata: root ile calistirmayin." >&2; exit 1; }
+cd "$(dirname "$0")/.."
+service=blocklyplotter.service
+url=https://bloklyplotter.korkusuz.gen.tr
 
-if [ "$(id -u)" -eq 0 ]; then
-    echo "Hata: Bu script root olarak degil, site kullanicisiyla calistirilmalidir." >&2
-    exit 1
+git pull --ff-only origin main
+bash deploy/deploy.sh   # bagimliliklar + collectstatic + .htaccess
+
+# migrate burada calismaz: veritabanina yalnizca servis erisir, her baslangicta kendisi calistirir
+systemctl is-active --quiet blocklyplotter-restart.path || {
+    echo "Hata: yeniden baslatma izleyicisi kurulu degil. Root ile bir kez: bash deploy/install-root.sh" >&2; exit 1; }
+old=$(systemctl show -p InvocationID --value "$service")
+touch ../tmp/restart
+for _ in $(seq 60); do
+    sleep 1
+    [ "$(systemctl show -p InvocationID --value "$service")" != "$old" ] && systemctl is-active --quiet "$service" && break
+done
+if [ "$(systemctl show -p InvocationID --value "$service")" = "$old" ] || ! systemctl is-active --quiet "$service"; then
+    echo "Hata: servis yeniden baslamadi. Root ile bakin: journalctl -u $service -n 50" >&2; exit 1
 fi
 
-app="$(cd "$(dirname "$0")/.." && pwd)"
-branch="${1:-}"
-service="blocklyplotter.service"
-
-cd "$app"
-
-echo "==> Git guncelleniyor..."
-if [ -n "$branch" ]; then
-    git fetch origin "$branch"
-    git checkout "$branch"
-    git pull --ff-only origin "$branch"
-else
-    git pull --ff-only
-fi
-
-echo "==> Bagimliliklar ve statik dosyalar guncelleniyor..."
-bash deploy/deploy.sh
-
-echo "==> $service yeniden baslatiliyor..."
-if systemctl --user is-enabled "$service" &>/dev/null; then
-    systemctl --user restart "$service"
-    systemctl --user --no-pager --lines=5 status "$service"
-elif command -v sudo &>/dev/null && sudo -n systemctl restart "$service" 2>/dev/null; then
-    sudo -n systemctl --no-pager --lines=5 status "$service" || true
-else
-    echo "Uyari: Root yetkisi olmadigi icin sistem servisi ($service) otomatik yeniden baslatilamadi."
-    echo "Kod ve statik dosyalar guncellendi. Servisi yeniden baslatmak icin root yetkili bir kullaniciyla su komutu calistirin:"
-    echo "  sudo systemctl restart $service"
-fi
-
-echo "==> Guncelleme tamamlandi."
+for path in / /editor/ /login/ /signup/; do
+    code=$(curl -s -o /dev/null -w '%{http_code}' "$url$path") || true
+    echo "$code $path"
+    [ "$code" = 200 ] || fail=1
+done
+[ -z "${fail:-}" ] || { echo "Hata: bazi sayfalar acilmiyor." >&2; exit 1; }
+echo "Guncelleme tamamlandi: $(git log -1 --format='%h %s')"

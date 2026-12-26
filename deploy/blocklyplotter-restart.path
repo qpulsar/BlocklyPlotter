@@ -1,0 +1,8 @@
+[Unit]
+Description=BlocklyPlotter yeniden baslatma izleyicisi (update.sh dosyaya dokunur)
+
+[Path]
+PathChanged=/home/korkusuz/domains/bloklyplotter.korkusuz.gen.tr/tmp/restart
+
+[Install]
+WantedBy=multi-user.target

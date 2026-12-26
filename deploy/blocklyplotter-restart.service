@@ -1,0 +1,6 @@
+[Unit]
+Description=BlocklyPlotter servisini yeniden baslatir
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl restart blocklyplotter.service
