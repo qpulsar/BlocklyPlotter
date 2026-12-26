@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'captcha',
     'users',
     'blockly.apps.BlocklyConfig',
 ]
@@ -136,3 +137,10 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 LOGIN_REDIRECT_URL = 'index'
 LOGOUT_REDIRECT_URL = 'index'
+
+# Üyelik formundaki doğrulama görseli (kendi sunucumuzda üretilir, dış servis yok)
+CAPTCHA_LENGTH = 6
+CAPTCHA_FONT_SIZE = 34
+CAPTCHA_LETTER_ROTATION = (-25, 25)
+CAPTCHA_TIMEOUT = 5  # dakika
+CAPTCHA_2X_IMAGE = False

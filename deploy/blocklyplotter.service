@@ -1,0 +1,62 @@
+[Unit]
+Description=BlocklyPlotter (gunicorn)
+Requires=blocklyplotter.socket
+After=network.target
+
+[Service]
+Type=notify
+User=blocklyplotter
+Group=blocklyplotter
+WorkingDirectory=/home/korkusuz/domains/bloklyplotter.korkusuz.gen.tr/app
+Environment=DJANGO_SETTINGS_MODULE=BlocklyPlotter.settings_production
+Environment=BP_HOST=bloklyplotter.korkusuz.gen.tr
+Environment=BP_DATA_DIR=/var/lib/blocklyplotter
+Environment=BP_SECRET_KEY_FILE=%d/secret_key
+Environment=PYTHONDONTWRITEBYTECODE=1
+LoadCredential=secret_key:/etc/blocklyplotter/secret_key
+ExecStartPre=/home/korkusuz/domains/bloklyplotter.korkusuz.gen.tr/venv/bin/python manage.py migrate --noinput
+ExecStart=/home/korkusuz/domains/bloklyplotter.korkusuz.gen.tr/venv/bin/python -m gunicorn --workers 2 --threads 4 --timeout 30 --max-requests 1000 --max-requests-jitter 100 --no-control-socket BlocklyPlotter.wsgi
+Restart=on-failure
+RestartSec=3
+StateDirectory=blocklyplotter
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=512M
+TasksMax=64
+CPUQuota=100%
+
+# Yalitim: ev dizinlerinden sadece uygulama kodu, salt okunur gorunur; ag erisimi yok
+ProtectHome=tmpfs
+BindReadOnlyPaths=/home/korkusuz/domains/bloklyplotter.korkusuz.gen.tr/app
+BindReadOnlyPaths=/home/korkusuz/domains/bloklyplotter.korkusuz.gen.tr/venv
+ProtectSystem=strict
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+InaccessiblePaths=-/run/docker.sock
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateIPC=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectClock=yes
+ProtectHostname=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

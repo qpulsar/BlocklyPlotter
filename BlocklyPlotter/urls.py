@@ -34,9 +34,8 @@ urlpatterns = [
     path('blockly/project/<int:project_id>/', views.project_detail, name='project_detail'),
     path('blockly/shared/<int:project_id>/', views.view_shared_project, name='view_shared_project'),
     path('blockly/get_project_info/<int:project_id>/', views.get_project_info, name='get_project_info'),
+    path('captcha/', include('captcha.urls')),
+    path('media/thumbnails/<str:name>', views.thumbnail, name='thumbnail'),
     path("", include("users.urls")),
 ] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 
-# Medya dosyalarına erişim için (sadece geliştirme ortamında)
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

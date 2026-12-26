@@ -1132,7 +1132,7 @@ const blocklyConfig = {
     horizontalLayout: false,
     toolboxPosition: 'start',
     css: true,
-    media: 'https://blockly-demo.appspot.com/static/media/',
+    media: '/static/vendor/blockly/media/',
     rtl: false,
     scrollbars: true,
     sounds: true,
@@ -1151,25 +1151,6 @@ const blocklyConfig = {
 
 document.addEventListener('DOMContentLoaded', () => {
     //const workspace = Blockly.inject('blocklyDiv', blocklyConfig);
-    
-    // Çalışma alanını ayarla
-    workspace.addChangeListener((event) => {
-        if (event.type === Blockly.Events.BLOCK_CREATE ||
-            event.type === Blockly.Events.BLOCK_DELETE ||
-            event.type === Blockly.Events.BLOCK_CHANGE ||
-            event.type === Blockly.Events.BLOCK_MOVE) {
-            try {
-                // JavaScript kodunu oluştur
-                const code = Blockly.JavaScript.workspaceToCode(workspace);
-                // Kodu güncelle
-                if (typeof updateCode === 'function') {
-                    updateCode(code);
-                }
-            } catch (error) {
-                console.error('Kod oluşturma hatası:', error);
-            }
-        }
-    });
     
     // Pencere yeniden boyutlandırıldığında Blockly'yi güncelle
     window.addEventListener('resize', () => {

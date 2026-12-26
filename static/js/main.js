@@ -2,6 +2,7 @@
 var blocklyArea = document.getElementById('blocklyArea');
 var blocklyDiv = document.getElementById('blocklyDiv');
 var workspace = Blockly.inject('blocklyDiv', {
+    media: '/static/vendor/blockly/media/',
     toolbox: document.getElementById('toolbox').outerHTML,
     zoom: {
         controls: true,
@@ -72,6 +73,9 @@ window.addEventListener('load', function () {
     // Pencere boyutu değiştiğinde workspace'i yeniden boyutlandır
     window.addEventListener('resize', onResize);
 
+    // Kayıtlı bir proje açılıyorsa varsayılan blokları ekleme (navbar.js projeyi yükler)
+    if (new URLSearchParams(window.location.search).has('project_id')) return;
+
     // Workspace'e varsayılan blokları ekle
     var defaultBlocks = `
 <xml xmlns="https://developers.google.com/blockly/xml">
@@ -122,4 +126,6 @@ window.addEventListener('load', function () {
     var parser = new DOMParser();
     var xmlDoc = parser.parseFromString(defaultBlocks, "text/xml");
     Blockly.Xml.domToWorkspace(xmlDoc.documentElement, workspace);
+    // "Geri Al" varsayılan blokları silmesin (olaylar bir sonraki döngüde işlenir)
+    setTimeout(() => workspace.clearUndo());
 });

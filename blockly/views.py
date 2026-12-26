@@ -1,8 +1,9 @@
 from venv import logger
 
-from django.http import JsonResponse, HttpResponseRedirect
+from django.db.models import Q
+from django.http import FileResponse, Http404, JsonResponse, HttpResponseRedirect
 from django.shortcuts import render, get_object_or_404
-from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.csrf import ensure_csrf_cookie
 import json
 from django.core.serializers.json import DjangoJSONEncoder
 import os
@@ -21,6 +22,7 @@ from django.contrib.auth import decorators as auth_decorators
 from django.shortcuts import redirect
 
 
+@ensure_csrf_cookie
 def index(request):
     return render(request, 'index.html')
 
@@ -47,7 +49,6 @@ class BlocklyProjectView(View):
             return JsonResponse({'success': False, 'error': str(e)}, status=400, encoder=DjangoJSONEncoder)
 
 
-@csrf_exempt
 def save_workspace(request):
     if request.method != 'POST':
         return handle_json_response(success=False, error='Geçersiz istek metodu!', status=405)
@@ -170,6 +171,9 @@ def save_workspace(request):
                 image_file = ContentFile(binary_data)
                 # Dosya adını oluştur
                 file_name = f"canvas_{project.id}_{int(timezone.now().timestamp())}.png"
+                # Eski önizleme dosyası diskte birikmesin
+                if project.canvas_thumbnail:
+                    project.canvas_thumbnail.delete(save=False)
                 # Thumbnail'i dosya olarak kaydet
                 project.canvas_thumbnail.save(file_name, image_file, save=False)
                 logger.debug(f"Canvas thumbnail dosya olarak kaydedildi: {file_name}")
@@ -191,6 +195,9 @@ def save_workspace(request):
                 image_file = ContentFile(binary_data)
                 # Dosya adını oluştur
                 file_name = f"block_{project.id}_{int(timezone.now().timestamp())}.png"
+                # Eski önizleme dosyası diskte birikmesin
+                if project.block_thumbnail:
+                    project.block_thumbnail.delete(save=False)
                 # Thumbnail'i dosya olarak kaydet
                 project.block_thumbnail.save(file_name, image_file, save=False)
                 logger.debug(f"Block thumbnail dosya olarak kaydedildi: {file_name}")
@@ -225,7 +232,6 @@ def save_workspace(request):
         return handle_json_response(success=False, error=str(e), status=500)
 
 
-@csrf_exempt
 def get_workspace(request):
     if request.method != 'GET':
         return handle_json_response(success=False, error='Geçersiz istek metodu!', status=405)
@@ -239,7 +245,7 @@ def get_workspace(request):
         else:
             blocks_xml = DEFAULT_WORKSPACE
 
-        return handle_json_response(data={'blocks': blocks_xml}, encoder=DjangoJSONEncoder)
+        return handle_json_response(data={'blocks': blocks_xml})
 
     except Exception as e:
         return handle_json_response(success=False, error=f'Bir hata oluştu: {str(e)}', status=500)
@@ -385,7 +391,7 @@ def get_project_info(request, project_id):
         project = get_object_or_404(BlocklyProject, id=project_id)
         
         # Proje sahibi değilse ve proje herkese açık değilse erişimi reddet
-        if request.user.is_authenticated and project.user != request.user and not getattr(project, 'is_public', False):
+        if project.user != request.user and not getattr(project, 'is_public', False):
             return JsonResponse({'success': False, 'error': 'Bu projeye erişim izniniz yok.'}, status=403)
         
         return JsonResponse({
@@ -393,10 +399,29 @@ def get_project_info(request, project_id):
             'project_id': project.id,
             'project_name': project.name,
             'description': project.description,
+            'xml_data': project.block_data,
             'created_at': project.created_at,
             'updated_at': project.updated_at,
             'is_public': getattr(project, 'is_public', False)
         }, encoder=DjangoJSONEncoder)
+    except Http404:
+        return JsonResponse({'success': False, 'error': 'Proje bulunamadı.'}, status=404)
     except Exception as e:
         logger.error(f"Proje bilgileri alınırken hata oluştu: {str(e)}")
         return JsonResponse({'success': False, 'error': str(e)}, status=500)
+
+
+
+def thumbnail(request, name):
+    """Önizleme görselini yalnızca proje sahibine veya proje herkese açıksa sunar"""
+    path = f'thumbnails/{name}'
+    project = get_object_or_404(BlocklyProject, Q(canvas_thumbnail=path) | Q(block_thumbnail=path))
+    if project.user != request.user and not project.is_public:
+        raise Http404
+    field = project.canvas_thumbnail if project.canvas_thumbnail.name == path else project.block_thumbnail
+    try:
+        response = FileResponse(field.open('rb'), content_type='image/png')
+    except FileNotFoundError:
+        raise Http404
+    response['Cache-Control'] = 'private, max-age=3600'
+    return response

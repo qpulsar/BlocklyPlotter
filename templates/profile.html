@@ -1,10 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>profile</title>
-</head>
-<body>
+{% extends 'base.html' %}
 
-</body>
-</html>
+{% block content %}
+<div class="container mt-4">
+    <h2>Profil</h2>
+    <p><strong>E-posta:</strong> {{ request.user.email }}</p>
+    <p><strong>Proje sayısı:</strong> {{ request.user.blocklyproject_set.count }}</p>
+    <a href="{% url 'my_projects' %}" class="btn btn-primary"><i class="bi bi-folder"></i> Projelerim</a>
+</div>
+{% endblock %}

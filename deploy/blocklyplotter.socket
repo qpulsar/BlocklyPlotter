@@ -1,0 +1,11 @@
+[Unit]
+Description=BlocklyPlotter soketi (yalnizca Apache baglanabilir)
+
+[Socket]
+ListenStream=/run/blocklyplotter.sock
+SocketUser=www-data
+SocketGroup=www-data
+SocketMode=0600
+
+[Install]
+WantedBy=sockets.target

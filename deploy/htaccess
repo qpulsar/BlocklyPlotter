@@ -1,0 +1,20 @@
+# BlocklyPlotter: statik dosyalar Apache'den, geri kalanı unix soketindeki gunicorn'dan
+Options -Indexes
+DirectoryIndex disabled
+LimitRequestBody 5242880
+
+RequestHeader set X-Forwarded-Proto "https"
+RequestHeader unset X-Forwarded-For
+Header always set Strict-Transport-Security "max-age=31536000"
+Header always set X-Content-Type-Options "nosniff"
+
+RewriteEngine On
+RewriteRule ^\.well-known/ - [L]
+RewriteCond %{HTTPS} !=on [OR]
+RewriteCond %{HTTP_HOST} !=bloklyplotter.korkusuz.gen.tr
+RewriteRule ^ https://bloklyplotter.korkusuz.gen.tr%{REQUEST_URI} [R=301,L]
+RewriteRule (^|/)\. - [F]
+RewriteRule ^static/ - [L]
+# NE: "|" karakteri korunmali. Bu yuzden yalnizca guvenli karakterli yollar iletilir.
+RewriteRule ^([A-Za-z0-9._/-]*)$ unix:/run/blocklyplotter.sock|http://bloklyplotter.korkusuz.gen.tr/$1 [P,NE,L]
+RewriteRule ^ - [R=404,L]

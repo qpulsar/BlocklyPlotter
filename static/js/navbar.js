@@ -8,6 +8,9 @@ function generateUniqueFilename() {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+    // Dosya menüsü yalnızca düzenleyici sayfasında bulunur
+    if (!document.getElementById('saveFile')) return;
+
     // Proje adını al
     var projectNameInput = document.getElementById('projectName');
     if (projectNameInput) {
@@ -39,10 +42,11 @@ document.addEventListener('DOMContentLoaded', function() {
                                 Blockly.getMainWorkspace().clear();
                                 
                                 // XML verisini parse et
-                                const xml = Blockly.Xml.textToDom(data.xml_data);
+                                const xml = Blockly.utils.xml.textToDom(data.xml_data);
                                 
                                 // XML'i workspace'e yükle
                                 Blockly.Xml.domToWorkspace(xml, Blockly.getMainWorkspace());
+                                setTimeout(() => Blockly.getMainWorkspace().clearUndo());
                                 
                                 console.log('Proje XML verisi başarıyla yüklendi');
                             } catch (error) {
@@ -94,7 +98,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.log('Blockly SVG elementi bulundu:', blocklySvg);
                 
                 // SVG'yi bir string'e dönüştür
-                const svgData = new XMLSerializer().serializeToString(blocklySvg);
+                const svgData = new XMLSerializer().serializeToString(standaloneBlocklySvg(blocklySvg));
                 // SVG'yi data URL'e dönüştür
                 blockThumbnail = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgData)));
                 console.log('SVG data URL oluşturuldu, boyut:', blockThumbnail.length);
@@ -226,6 +230,22 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
+
+// Stiller SVG dosyasına dahil edilmezse önizleme siyah görünür
+function standaloneBlocklySvg(svg) {
+    const clone = svg.cloneNode(true);
+    const container = svg.closest('.injectionDiv');
+    if (container) clone.classList.add(...container.classList);
+    clone.setAttribute('width', svg.getBoundingClientRect().width);
+    clone.setAttribute('height', svg.getBoundingClientRect().height);
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    style.textContent = [...document.styleSheets]
+        .filter(sheet => sheet.ownerNode && sheet.ownerNode.tagName === 'STYLE')
+        .flatMap(sheet => [...sheet.cssRules].map(rule => rule.cssText))
+        .join('\n') + '\n.blocklyMainBackground { fill: #fff !important; }';
+    clone.prepend(style);
+    return clone;
+}
 
 function getCookie(name) {
     let cookieValue = null;

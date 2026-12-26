@@ -7,7 +7,7 @@
     <div class="row mb-4">
         <div class="col-md-8">
             <h2>
-                <span id="projectName" class="project-name" data-project-id="{{ project.id }}" ondblclick="makeEditable(this)">
+                <span id="projectTitle" class="{% if project.user_id == request.user.id %}project-name{% endif %}" data-project-id="{{ project.id }}">
                     {{ project.name }}
                 </span>
             </h2>
@@ -17,15 +17,17 @@
             </p>
         </div>
         <div class="col-md-4 text-end">
-            <a href="{% url 'index' %}?project_id={{ project.id }}" class="btn btn-primary" onclick="storeProjectName('{{ project.name }}')">
-                <i class="fas fa-edit"></i> Düzenle
+            <a href="{% url 'index' %}?project_id={{ project.id }}" class="btn btn-primary" id="editProjectLink">
+                <i class="bi bi-pencil"></i> Düzenle
             </a>
+            {% if project.user_id == request.user.id %}
             <button type="button" class="btn btn-success share-project" data-project-id="{{ project.id }}">
-                <i class="fas fa-share-alt"></i> Paylaş
+                <i class="bi bi-share"></i> Paylaş
             </button>
             <button type="button" class="btn btn-danger delete-project" data-project-id="{{ project.id }}" data-project-name="{{ project.name }}">
-                <i class="fas fa-trash"></i> Sil
+                <i class="bi bi-trash"></i> Sil
             </button>
+            {% endif %}
         </div>
     </div>
 
@@ -74,9 +76,11 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="card-title mb-0">Proje Açıklaması</h5>
+                    {% if project.user_id == request.user.id %}
                     <button type="button" class="btn btn-sm btn-outline-primary edit-description-btn">
-                        <i class="fas fa-edit"></i> Düzenle
+                        <i class="bi bi-pencil"></i> Düzenle
                     </button>
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     <div id="descriptionDisplay">
@@ -99,9 +103,11 @@
             <div class="card">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="card-title mb-0">Proje Açıklaması</h5>
+                    {% if project.user_id == request.user.id %}
                     <button type="button" class="btn btn-sm btn-outline-primary edit-description-btn">
-                        <i class="fas fa-plus"></i> Ekle
+                        <i class="bi bi-plus-lg"></i> Ekle
                     </button>
+                    {% endif %}
                 </div>
                 <div class="card-body">
                     <div id="descriptionDisplay">
@@ -177,7 +183,7 @@
                     <div class="input-group mb-3">
                         <input type="text" class="form-control" id="shareUrl" readonly>
                         <button class="btn btn-outline-secondary" type="button" id="copyShareUrl">
-                            <i class="fas fa-copy"></i>
+                            <i class="bi bi-clipboard"></i>
                         </button>
                     </div>
                 </div>
@@ -192,91 +198,64 @@
 {% endblock %}
 
 {% block scripts %}
-<script>
+<script nonce="{{ request.csp_nonce }}">
     function storeProjectName(projectName) {
         // Proje adını localStorage'a kaydet
         localStorage.setItem('currentProjectName', projectName);
     }
 
     function makeEditable(element) {
+        if (element.querySelector('input')) return;
         const projectId = element.getAttribute('data-project-id');
-        const originalText = element.textContent;
-        element.innerHTML = `<input type="text" id="projectNameInput" value="${originalText}">`;
-        const projectNameInput = document.getElementById('projectNameInput');
-        projectNameInput.focus();
-        projectNameInput.select();
+        const originalText = element.textContent.trim();
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.id = 'projectNameInput';
+        input.maxLength = 255;
+        input.value = originalText;
+        element.replaceChildren(input);
+        input.focus();
+        input.select();
 
-        document.addEventListener('click', function(event) {
-            if (event.target.id !== 'projectNameInput') {
-                saveProjectName(projectId, originalText);
+        let finished = false;
+        async function finish(save) {
+            if (finished) return;
+            finished = true;
+            const newName = input.value.trim();
+            element.textContent = originalText;
+            if (!save || !newName || newName === originalText) return;
+            try {
+                const response = await fetch(`/blockly/project/${projectId}/update-name/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify({name: newName})
+                });
+                const data = await response.json();
+                if (!data.success) throw new Error(data.error || 'Bilinmeyen hata');
+                element.textContent = newName;
+                document.title = newName + ' - BlocklyPlotter';
+                document.querySelector('.delete-project').setAttribute('data-project-name', newName);
+            } catch (error) {
+                console.error('API hatası:', error);
+                alert('Proje adı güncellenirken bir hata oluştu.');
             }
-        });
-
-        projectNameInput.addEventListener('keydown', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                saveProjectName(projectId, originalText);
-            } else if (e.key === 'Escape') {
-                e.preventDefault();
-                cancelEditing(element, originalText);
-            }
-        });
-    }
-
-    function saveProjectName(projectId, originalText) {
-        const projectNameInput = document.getElementById('projectNameInput');
-        const newProjectName = projectNameInput.value.trim();
-
-        if (newProjectName === '') {
-            alert('Proje adı boş olamaz!');
-            projectNameInput.focus();
-            return;
         }
-
-        if (newProjectName === originalText) {
-            cancelEditing(document.getElementById('projectName'), originalText);
-            return;
-        }
-
-        fetch(`/blockly/project/${projectId}/update-name/`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            },
-            body: JSON.stringify({
-                name: newProjectName
-            })
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.getElementById('projectName').textContent = newProjectName;
-                // Sayfa başlığını da güncelle
-                document.title = newProjectName + ' - BlocklyPlotter';
-                // Silme butonundaki data-project-name özelliğini güncelle
-                const deleteButton = document.querySelector('.delete-project');
-                if (deleteButton) {
-                    deleteButton.setAttribute('data-project-name', newProjectName);
-                }
-            } else {
-                alert('Proje adı güncellenirken bir hata oluştu: ' + (data.error || 'Bilinmeyen hata'));
-                cancelEditing(document.getElementById('projectName'), originalText);
-            }
-        })
-        .catch(error => {
-            console.error('API hatası:', error);
-            alert('Proje adı güncellenirken bir hata oluştu.');
-            cancelEditing(document.getElementById('projectName'), originalText);
+        input.addEventListener('blur', () => finish(true));
+        input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') finish(true);
+            if (event.key === 'Escape') finish(false);
         });
-    }
-
-    function cancelEditing(element, originalText) {
-        element.textContent = originalText;
     }
 
     // Sayfa yüklendiğinde çalışacak kodlar
     document.addEventListener('DOMContentLoaded', function() {
+        const nameElement = document.getElementById('projectTitle');
+        if (nameElement.classList.contains('project-name')) nameElement.addEventListener('dblclick', () => makeEditable(nameElement));
+        document.getElementById('editProjectLink').addEventListener('click', () => storeProjectName(nameElement.textContent.trim()));
+
         // Silme modalı için
         const deleteProjectModal = new bootstrap.Modal(document.getElementById('deleteProjectModal'));
         const deleteButtons = document.querySelectorAll('.delete-project');
@@ -343,9 +322,9 @@
             document.execCommand('copy');
             
             // Kopyalandı bildirimi
-            this.innerHTML = '<i class="fas fa-check"></i>';
+            this.innerHTML = '<i class="bi bi-check-lg"></i>';
             setTimeout(() => {
-                this.innerHTML = '<i class="fas fa-copy"></i>';
+                this.innerHTML = '<i class="bi bi-clipboard"></i>';
             }, 2000);
         });
         
@@ -440,7 +419,7 @@
     .block-thumbnail {
         width: 100%;
         height: 200px;
-        object-fit: cover;
+        object-fit: contain;
         border-radius: 5px;
     }
     

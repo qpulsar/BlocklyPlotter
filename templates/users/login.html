@@ -9,6 +9,7 @@
                 <div class="card-body">
                     <form method="post">
                         {% csrf_token %}
+                        {% for message in messages %}<div class="alert alert-warning">{{ message }}</div>{% endfor %}
                         <div class="form-group">
                             <label for="email">E-posta</label>
                             <input type="email" class="form-control" id="email" name="email" required>
