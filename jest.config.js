@@ -1,12 +1,8 @@
-module.exports = {
-    testEnvironment: 'jsdom',
+export default {
+    testEnvironment: 'node',
+    transform: {},
     roots: ['<rootDir>/static/js'],
-    testMatch: ['**/__tests__/**/*.test.js'],
-    moduleFileExtensions: ['js'],
-    collectCoverageFrom: [
-        'static/js/**/*.js',
-        '!static/js/**/__tests__/**'
-    ],
+    testMatch: ['**/tests/**/*.test.js'],
+    collectCoverageFrom: ['static/js/{engine,blocks}/**/*.js', 'static/js/runner.js'],
     coverageDirectory: 'coverage',
-    verbose: true
 };

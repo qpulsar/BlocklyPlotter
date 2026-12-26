@@ -1,161 +1,114 @@
 {% extends 'base.html' %}
 {% load static %}
 
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/editor.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="row g-0 flex-grow-1" style="height: calc(100vh - 56px);">
-    <!-- Sol Taraf: Blockly ve Toolbar -->
-    <div class="col-md-8 d-flex flex-column border-end position-relative">
-        <!-- Proje Yönetim Toolbar -->
-        <div
-            class="project-toolbar d-flex align-items-center justify-content-between p-2 bg-light border-bottom shadow-sm">
-            <div class="d-flex align-items-center flex-grow-1 me-3">
-                <i class="fas fa-file-alt text-primary me-2"></i>
-                <input type="text" id="projectName" class="form-control form-control-sm border-0 bg-transparent fw-bold"
-                    placeholder="Proje Adı..." value="isimsiz" style="font-size: 1.1rem; max-width: 300px;">
+{% csrf_token %}
+<main class="editor">
+    <section class="blocks-pane" aria-label="Bloklar">
+        <div class="toolbar">
+            <input type="text" id="projectName" class="project-name-input" value="isimsiz" maxlength="255" aria-label="Proje adı">
+            <button id="newFile" class="btn btn-light btn-sm" title="Yeni proje"><i class="fas fa-file"></i> Yeni</button>
+            <div class="dropdown">
+                <button class="btn btn-light btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-lightbulb"></i> Örnekler</button>
+                <ul id="exampleMenu" class="dropdown-menu"></ul>
             </div>
-            <div class="btn-group shadow-sm">
-                <button id="newFile" class="btn btn-outline-secondary btn-sm" title="Yeni Proje">
-                    <i class="fas fa-file"></i>
-                </button>
-                <button id="saveFile" class="btn btn-primary btn-sm px-3" title="Kaydet">
-                    <i class="fas fa-save me-1"></i> Kaydet
-                </button>
-            </div>
-            <!-- Çalıştır ve Temizle Butonları -->
-            <div class="btn-group shadow-sm ms-2">
-                <button id="runButton" class="btn btn-success btn-sm px-3" title="Çalıştır">
-                    <i class="fas fa-play me-1"></i> Çalıştır
-                </button>
-                <button id="clearButton" class="btn btn-outline-danger btn-sm" title="Temizle">
-                    <i class="fas fa-trash"></i>
-                </button>
-            </div>
-            <div class="ms-3">
-                <button id="togglePreview" class="btn btn-outline-info btn-sm" title="Kod Önizleme (Alt+C)">
-                    <i class="fas fa-code"></i>
-                </button>
-            </div>
+            <button id="saveFile" class="btn btn-light btn-sm" title="Kaydet (Ctrl+S)"><i class="fas fa-save"></i> Kaydet</button>
+            <button id="togglePreview" class="btn btn-light btn-sm" aria-pressed="false" title="Blokların kod karşılığı"><i class="fas fa-code"></i> Kod</button>
         </div>
+        <div id="blocklyArea"><div id="blocklyDiv"></div></div>
+        <pre id="generatedCode" class="code-preview" hidden tabindex="0" aria-label="Üretilen kod"></pre>
+    </section>
 
-        <!-- Blockly Area -->
-        <div id="blocklyArea" class="flex-grow-1 w-100 position-relative">
-            <div id="blocklyDiv" class="position-absolute w-100 h-100"></div>
+    <section class="paper-pane" aria-label="Çizim">
+        <div class="toolbar">
+            <button id="runButton" class="btn btn-success btn-sm run-button"><i class="fas fa-play"></i> <span>Çalıştır</span></button>
+            <button id="clearButton" class="btn btn-light btn-sm" title="Kâğıdı temizle"><i class="fas fa-eraser"></i> Temizle</button>
+            <label>Hız
+                <select id="speed" class="form-select form-select-sm">
+                    <option value="slow">Yavaş</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="fast">Hızlı</option>
+                    <option value="instant">Anında</option>
+                </select>
+            </label>
+            <div class="dropdown ms-auto">
+                <button id="exportButton" class="btn btn-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-pen-nib"></i> Kâğıda aktar</button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button id="openMachine" class="dropdown-item"><i class="fas fa-robot fa-fw"></i> Plotter ile çiz…</button></li>
+                    <li><button id="printButton" class="dropdown-item"><i class="fas fa-print fa-fw"></i> Yazdır</button></li>
+                    <li><button id="svgButton" class="dropdown-item"><i class="fas fa-download fa-fw"></i> SVG indir</button></li>
+                </ul>
+            </div>
         </div>
+        <div id="stage" class="stage">
+            <canvas class="paper-canvas" role="img" aria-label="Kâğıttaki çizim"></canvas>
+            <canvas class="cursor-canvas" aria-hidden="true"></canvas>
+        </div>
+        <div class="paper-options">
+            <label>Kâğıt
+                <select id="paperSize" class="form-select form-select-sm">
+                    <option>A5</option>
+                    <option selected>A4</option>
+                    <option>A3</option>
+                </select>
+            </label>
+            <label>Yön
+                <select id="paperOrientation" class="form-select form-select-sm">
+                    <option value="landscape" selected>Yatay</option>
+                    <option value="portrait">Dikey</option>
+                </select>
+            </label>
+            <label class="check"><input type="checkbox" id="showGrid" class="form-check-input" checked> Izgara (10 mm)</label>
+        </div>
+        <button id="status" class="status" type="button" aria-live="polite">Hazır</button>
+        <div class="variables">
+            <h2>Değişkenler</h2>
+            <ul id="variableList"></ul>
+        </div>
+    </section>
+</main>
 
-        <!-- Kod Önizleme Paneli (Gizlenebilir) -->
-        <div id="codePreviewPanel" class="preview-panel d-none">
-            <div
-                class="preview-header d-flex justify-content-between align-items-center p-2 bg-dark text-white border-bottom border-secondary">
-                <span class="fw-bold small"><i class="fas fa-terminal me-2"></i>Üretilen Kod (JavaScript)</span>
-                <button id="closePreview" class="btn-close btn-close-white btn-sm" style="font-size: 0.6rem;"></button>
-            </div>
-            <div class="preview-content p-3 bg-dark text-light">
-                <pre id="generatedCode" class="m-0"
-                    style="font-family: 'Fira Code', 'Courier New', monospace; font-size: 0.85rem; line-height: 1.5; color: #53cff5;"></pre>
-            </div>
-        </div>
+<dialog id="machineDialog" class="app-dialog machine-dialog" aria-labelledby="machineTitle">
+    <h2 id="machineTitle">Plotter ile çiz</h2>
+    <p id="machineStatus" role="status"></p>
+    <div class="progress" hidden><div id="machineProgress" class="progress-bar"></div></div>
+    <fieldset id="machineFields">
+        <label class="wide">Kalem mekanizması
+            <select id="machinePreset" class="form-select form-select-sm">
+                <option value="">Kayıtlı ayarlar</option>
+                <option value="servo">Servo motor (M3 S…)</option>
+                <option value="zaxis">Z ekseni</option>
+            </select>
+        </label>
+        <label>Kalem kaldır komutu <input name="penUp" class="form-control form-control-sm"></label>
+        <label>Kalem indir komutu <input name="penDown" class="form-control form-control-sm"></label>
+        <label>Çizim hızı (mm/dk) <input name="drawFeed" type="number" min="1" class="form-control form-control-sm"></label>
+        <label>Boşta hız (mm/dk) <input name="travelFeed" type="number" min="1" class="form-control form-control-sm"></label>
+        <label>Kalem bekleme (sn) <input name="penDelay" type="number" min="0" step="0.05" class="form-control form-control-sm"></label>
+        <label>Kenar payı (mm) <input name="margin" type="number" min="0" class="form-control form-control-sm"></label>
+        <p class="hint wide">Başlamadan önce kalemi kaldır ve kâğıdın <strong>sol alt köşesine</strong> getir; makine orayı (0, 0) sayar.
+            GRBL uyumlu plotter’lar içindir. Birden çok komutu | ile ayırabilirsin.</p>
+        <p id="serialHint" class="hint wide" hidden>Bu tarayıcı USB bağlantısını desteklemiyor. Chrome veya Edge kullan ya da G-code dosyasını indirip kendi programınla gönder.</p>
+    </fieldset>
+    <div class="actions">
+        <button id="machineClose" type="button" class="btn btn-light">Kapat</button>
+        <button id="machineGcode" type="button" class="btn btn-outline-primary">G-code indir</button>
+        <button id="machineSend" type="button" class="btn btn-primary">Bağlan ve çiz</button>
+        <button id="machinePause" type="button" class="btn btn-light">Duraklat</button>
+        <button id="machineNext" type="button" class="btn btn-success">Devam</button>
+        <button id="machineCancel" type="button" class="btn btn-danger">Durdur</button>
     </div>
-
-    <!-- Sağ Taraf: Çıktı -->
-    <div class="col-md-4 d-flex flex-column bg-dark">
-        <div class="output-header d-flex justify-content-between align-items-center p-2 text-white border-bottom border-secondary"
-            style="background: #1a1a2e;">
-            <span class="fw-bold"><i class="fas fa-tv me-2 text-info"></i>Çıktı</span>
-
-        </div>
-        <div class="output-body d-flex align-items-center justify-content-center p-3 flex-grow-1 overflow-auto bg-dark">
-            <canvas id="outputCanvas" width="600" height="600" class="canvas-shadow"></canvas>
-        </div>
-    </div>
-</div>
-
-<style>
-    body,
-    html {
-        height: 100%;
-        overflow: hidden;
-    }
-
-    .project-toolbar {
-        height: 60px;
-        z-index: 10;
-        background: #f8f9fa !important;
-    }
-
-    #projectName:focus {
-        outline: none;
-        box-shadow: none;
-        background: #fff !important;
-        border-bottom: 2px solid #0d6efd !important;
-        border-radius: 4px;
-    }
-
-    .canvas-shadow {
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-        border: 2px solid #333;
-        border-radius: 8px;
-        background: white;
-        max-width: 100%;
-        max-height: 100%;
-    }
-
-    .preview-panel {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 35%;
-        z-index: 100;
-        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        display: flex;
-        flex-direction: column;
-        box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.3);
-    }
-
-    .preview-content {
-        flex-grow: 1;
-        overflow: auto;
-    }
-
-    .preview-content pre {
-        white-space: pre-wrap;
-    }
-
-    /* Workspace ve Flyout Stilleri */
-    .blocklyTreeLabel {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
-        font-weight: 500 !important;
-    }
-</style>
-
-{% include 'partials/toolbox.html' %}
+</dialog>
 {% endblock %}
 
 {% block scripts %}
-<!-- Block definitions and generators -->
-<script src="{% static 'js/blocks/control-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/event-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/math-logic-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/movement-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/time-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/data-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/shape-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/pen-settings-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/advanced-math-blocks.js' %}"></script>
-<script src="{% static 'js/blocks/physics-blocks.js' %}"></script>
-
-<!-- JavaScript generators -->
-<script src="{% static 'js/block-generators.js' %}"></script>
-
-<!-- Utility scripts -->
-<script src="{% static 'js/utils/modal-utils.js' %}"></script>
-
-<!-- Main application scripts -->
-<script src="{% static 'js/blockly-config.js' %}"></script>
-<script src="{% static 'js/canvas-operations.js' %}"></script>
-<script src="{% static 'js/canvas/shape-drawing-operations.js' %}"></script>
-<script src="{% static 'js/canvas/physics-drawing-operations.js' %}"></script>
-<script src="{% static 'js/variable-watcher.js' %}"></script>
-<script src="{% static 'js/main.js' %}"></script>
-<script src="{% static 'js/navbar.js' %}"></script>
+{# Sürüm sabit: yeni bir Blockly sürümü siteyi habersizce bozamaz. #}
+<script src="https://cdn.jsdelivr.net/npm/blockly@12.5.1/blockly.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@12.5.1/javascript_compressed.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/blockly@12.5.1/msg/tr.js"></script>
+<script type="module" src="{% static 'js/app.js' %}"></script>
 {% endblock %}

@@ -213,7 +213,7 @@
         });
         
         updateShareSettingsButton.addEventListener('click', function() {
-            fetch(`/blockly/project/${currentProjectId}/update-share/`, {
+            fetch(`/blockly/project/${currentProjectId}/update-share-status/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
