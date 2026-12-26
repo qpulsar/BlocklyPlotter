@@ -1,0 +1,140 @@
+/* Tanıtım sayfası: milimetrik kâğıt, plotter kalemleri ve üstünde gezen ray */
+:root {
+    --paper: #f5f8fa;
+    --ink: #17212c;
+    --soft: #4a5866;
+    --blue: #1f5fd0;
+    --metal: #2b3643;
+    --mm: 37.8px; /* 10 mm */
+    --side: clamp(20px, 5vw, 88px);
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+    color: var(--ink);
+    font: 400 1.1875rem/1.55 Barlow, "Helvetica Neue", Arial, sans-serif;
+    background:
+        linear-gradient(rgba(31, 95, 208, 0.1) 1px, transparent 1px) 0 0 / var(--mm) var(--mm),
+        linear-gradient(90deg, rgba(31, 95, 208, 0.1) 1px, transparent 1px) 0 0 / var(--mm) var(--mm),
+        var(--paper);
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; border-radius: 3px; }
+[hidden] { display: none !important; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: -999px; z-index: 20; padding: 10px 16px; background: #fff; }
+.skip:focus { left: 8px; top: 8px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--side); font-weight: 500; font-size: 1.0625rem; }
+.top a { text-decoration: none; }
+.top nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.brand { font-weight: 600; font-size: 1.25rem; }
+.top nav { display: flex; gap: clamp(14px, 2.4vw, 32px); white-space: nowrap; }
+.top .strong { color: var(--blue); }
+
+h1, h2 { font-weight: 500; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(3.25rem, 8.4vw, 8rem); }
+h2 { font-size: clamp(2.25rem, 4.3vw, 4.25rem); }
+h1 svg, h2 svg { display: block; width: 100%; overflow: visible; }
+svg { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.js:not(.ready) :is([data-write], [data-ink], [data-plot]) { visibility: hidden; }
+p { max-width: 34em; color: var(--soft); text-wrap: pretty; }
+code { font: 0.86em ui-monospace, Menlo, Consolas, monospace; color: var(--blue); white-space: nowrap; }
+.copy { display: grid; gap: 22px; align-content: center; justify-items: start; }
+.copy > :is(h1, h2) { width: 100%; }
+.lead { font-size: 1.375rem; line-height: 1.45; }
+
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.button {
+    display: inline-block; padding: 13px 26px; border-radius: 4px;
+    color: #fff; background: var(--blue); font-weight: 600; text-decoration: none;
+}
+.button:hover { background: #174ba6; }
+.link { font-weight: 500; text-underline-offset: 5px; }
+
+.sheet { position: relative; padding: 12vh var(--side); }
+.frame { display: grid; gap: 40px; }
+.plot { width: 100%; }
+.plot svg { display: block; width: 100%; height: 100%; aspect-ratio: var(--ratio); overflow: visible; }
+
+.hero { display: grid; gap: 40px; padding-top: 4vh; }
+figcaption { margin-top: 18px; color: var(--soft); font-size: 1rem; text-align: center; }
+.hero figcaption { width: fit-content; margin-inline: auto; }
+
+.help h2 { max-width: 20em; }
+.help dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 40px 56px; margin-top: 56px; }
+.help dl div { padding-top: 16px; border-top: 2px solid var(--ink); }
+dt { font-weight: 600; font-size: 1.3125rem; }
+dd { margin-top: 4px; color: var(--soft); }
+
+/* Makine tablası: sayfanın tek koyu bölümü */
+.machine { color: #eef3f7; background: #17212c; }
+@media (min-width: 960px) { .machine h2 { font-size: clamp(2.25rem, 3.5vw, 3.75rem); } }
+.machine p { color: #b4c0cc; }
+.machine ul { padding: 0; list-style: none; display: grid; gap: 6px; justify-items: start; }
+.machine li strong { font-weight: 600; }
+.bed { background: #fff; padding: 0; box-shadow: 0 0 0 1px #000, 0 18px 50px rgba(0, 0, 0, 0.45); }
+.gcode {
+    margin: 0; padding: 0; list-style: none; overflow: hidden;
+    font: 0.875rem/1.75 ui-monospace, Menlo, Consolas, monospace; color: #8797a7; font-variant-numeric: tabular-nums;
+}
+.gcode li { padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcode li::before { content: attr(data-n); display: inline-block; width: 3.6em; color: #617181; }
+.gcode .now { color: #fff; background: var(--blue); }
+.gcode .now::before { color: #cfe0ff; }
+
+.end { min-height: 100vh; display: grid; align-content: center; justify-items: center; gap: 26px; text-align: center; }
+.end h2 { width: 100%; font-size: clamp(2.75rem, 7vw, 6.5rem); }
+
+/* Ray ve kalem; sıfır noktası kalemin ucudur */
+.gantry { position: fixed; inset: 0 0 auto; height: 0; z-index: 10; pointer-events: none; opacity: 0; --pen: var(--ink); }
+.ready .gantry { opacity: 1; }
+.rail {
+    position: absolute; left: 0; right: 0; top: -66px; height: 9px;
+    background: linear-gradient(#5a6877, var(--metal) 45%, #1c2530);
+    box-shadow: 0 5px 8px -3px rgba(23, 33, 44, 0.3);
+    transition: opacity 0.4s;
+}
+.idle .rail { opacity: 0.16; }
+.carriage { position: absolute; left: 0; top: 0; width: 0; }
+.head { position: absolute; left: -19px; top: -76px; width: 38px; height: 30px; border-radius: 4px; background: var(--metal); box-shadow: inset 0 0 0 1px #4b5a69; }
+.pen {
+    position: absolute; left: -6px; top: -62px; width: 12px; height: 62px; background: var(--pen);
+    clip-path: polygon(0 0, 100% 0, 100% 66%, 62% 90%, 58% 100%, 42% 100%, 38% 90%, 0 66%);
+    transform: translateY(-9px); transition: transform 0.09s;
+}
+.down .pen { transform: none; }
+.readout {
+    position: absolute; left: 27px; top: -53px; padding: 1px 7px; border-radius: 3px; color: #fff; background: var(--metal);
+    font: 0.75rem/1.6 ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; transition: opacity 0.4s;
+}
+.idle .readout { opacity: 0; }
+
+@media (min-width: 960px) {
+    .hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; min-height: calc(100vh - 66px); padding-bottom: 5vh; }
+    .hero .plot { width: min(100%, 72vh); margin-inline: auto; }
+    .program .frame { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px 72px; }
+    .program .copy { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; align-items: center; gap: 72px; }
+    .program .plot { width: auto; height: min(52vh, 36vw); }
+    .program .plot svg { width: auto; max-width: 100%; margin-inline: auto; }
+    .maths .copy { grid-template-columns: 1.35fr 1fr; align-items: center; gap: 72px; }
+    .maths .plot { width: min(100%, 150vh); margin-inline: auto; }
+    .physics .frame { grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr); gap: 72px; align-items: center; }
+    .chemistry .frame { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 72px; align-items: center; }
+    .data .frame { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1fr); gap: 88px; align-items: center; }
+    .data .plot { width: min(100%, 100vh); }
+    .machine .frame { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr) 250px; gap: 48px; align-items: center; }
+}
+@media (min-width: 960px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+    .js .pin { height: 190vh; padding-block: 0; }
+    .js .pin .frame { position: sticky; top: 0; height: 100vh; padding-block: 5vh; align-content: center; }
+}
+@media (max-width: 640px) {
+    .readout { display: none; }
+    .top nav a:not(.strong):not(:first-child) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .gantry { display: none; }
+}
+@media print { .gantry { display: none; } }

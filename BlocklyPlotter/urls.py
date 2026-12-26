@@ -23,7 +23,8 @@ from blockly import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.index, name='index'),
+    path('', views.landing, name='landing'),
+    path('editor/', views.index, name='index'),
     path('blockly/save/', views.save_workspace, name='save_workspace'),
     path('blockly/project/<int:project_id>/delete/', views.delete_project, name='delete_project'),
     path('blockly/project/<int:project_id>/share-status/', views.get_share_status, name='get_share_status'),

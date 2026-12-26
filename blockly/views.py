@@ -18,6 +18,13 @@ logger = logging.getLogger(__name__)
 PNG_PREFIX = 'data:image/png;base64,'
 
 
+def landing(request):
+    # Editör eskiden kök adresteydi; kayıtlı proje bağlantıları çalışmaya devam eder
+    if request.GET.get('project_id'):
+        return redirect(f"{reverse('index')}?{request.GET.urlencode()}")
+    return render(request, 'landing.html')
+
+
 def index(request):
     return render(request, 'index.html')
 

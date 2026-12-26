@@ -1,7 +1,7 @@
 {% load static %}
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
     <div class="container-fluid">
-        <a class="navbar-brand d-flex align-items-center" href="{% url 'index' %}">
+        <a class="navbar-brand d-flex align-items-center" href="{% url 'landing' %}">
             <img src="{% static 'images/plotterlogo.jpeg' %}" alt="Logo" width="30" height="30" class="me-2">
             BlocklyPlotter
         </a>
@@ -14,7 +14,7 @@
             <ul class="navbar-nav me-auto">
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'index' %}">
-                        <i class="fas fa-home"></i> Ana Sayfa
+                        <i class="fas fa-pen-nib"></i> Editör
                     </a>
                 </li>
                 {% if user.is_authenticated %}

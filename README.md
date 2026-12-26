@@ -26,6 +26,7 @@ Ekran, yazıcı, SVG ve G-code aynı çizgileri kullandığı için ekranda gör
 | `static/js/engine/` | Sanal plotter, formül derleyici, yazı tipi, geometri, SVG ve G-code |
 | `static/js/ui/` | Kâğıt görünümü, canlandırma, değişken paneli, USB bağlantısı |
 | `static/js/runner.js` | Programı çalıştırma, durdurma ve hata yakalama |
+| `static/js/landing/` | Tanıtım sayfası (`/`); çizimleri aynı sanal plotter üretir. Editör `/editor/` adresindedir |
 | `static/js/app.js` | Bütün parçaları birleştiren giriş noktası |
 
 ## Plotter

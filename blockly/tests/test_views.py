@@ -12,6 +12,16 @@ from blockly.models import BlocklyProject
 class TestBlocklyViews:
     """Blockly view'ları için testler."""
 
+    def test_landing_page(self, client):
+        response = client.get('/')
+        assert response.status_code == 200
+        assert reverse('index') in response.content.decode()
+
+    def test_old_project_links_open_editor(self, client):
+        response = client.get('/?project_id=5')
+        assert response.status_code == 302
+        assert response.url == f"{reverse('index')}?project_id=5"
+
     def test_index_view(self, client):
         """Ana sayfa yükleme testi."""
         response = client.get(reverse('index'))
